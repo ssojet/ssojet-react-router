@@ -1,0 +1,9 @@
+node_modules/
+dist/
+coverage/
+*.log
+build/
+.react-router/
+.env
+.env.*
+!.env.example

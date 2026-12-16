@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      # Version comes from "packageManager" in package.json. Do not also set `version:` here.
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm typecheck
+      # Unit tests plus the flow tests, which build a real React Router app first.
+      - run: pnpm test:coverage
+      - run: pnpm build
+      - run: pnpm check:edge
+      - run: pnpm check:cjs
+      - name: Check package exports (publint, attw)
+        if: matrix.node == 24
+        run: pnpm check:package
+
+  react-router-8:
+    # The lockfile pins React Router 7; this job proves the same code on 8.
+    name: React Router 8 (Node 24)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm add -D react-router@^8 @react-router/dev@^8 @react-router/node@^8
+      - run: pnpm test
