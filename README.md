@@ -213,7 +213,7 @@ must load as a full document.
 
 | Route | Description |
 |---|---|
-| `GET /auth/login` | Starts a login. Query: `returnTo`, plus any `forwardLoginParams` |
+| `GET /auth/login` | Starts a login. Query: `returnTo`, plus `connection_id`, `connection`, `organization`, `login_hint`, `prompt` |
 | `GET /auth/callback` | Finishes it. Any failure answers `400 {"error":"authentication_failed"}` (500 when SSOJet is unreachable); IdP error text is never echoed |
 | `POST /auth/logout` | Form fields `csrf_token` and `returnTo` (or the `x-ssojet-csrf` header). `303` to `returnTo` |
 | `GET /auth/session` | Always `200` JSON, never cached, never tokens: `{ isAuthenticated, user, expiresAt, csrfToken }` |
@@ -232,7 +232,6 @@ must load as a full document.
 | `issuer` | `SSOJET_ISSUER` | Only when your tokens' `iss` differs from `https://<domain>/` |
 | `scope` | | Default `openid profile email offline_access` |
 | `authorizationParams` | | Static parameters for every login |
-| `forwardLoginParams` | | `/auth/login` query parameters copied to SSOJet. Default none |
 | `sessionTtlSec`, `clockToleranceSec` | | Default one day, 60 s |
 
 ### Cloudflare Workers and other runtimes without `process.env`
@@ -248,18 +247,14 @@ export function loader({ request, context }: Route.LoaderArgs) {
 ## Per-customer login
 
 SSOJet routes a login with `connection_id` (one customer's identity provider) or
-`login_hint` (the user's email; routed by domain). Allow-list them:
-
-```ts
-export const ssojet = createSSOJet({ forwardLoginParams: ['connection_id', 'login_hint'] })
-```
+`login_hint` (the user's email; routed by domain). `/auth/login` forwards exactly
+`connection_id`, `connection`, `organization`, `login_hint` and `prompt` to SSOJet;
+any other query parameter is dropped.
 
 ```tsx
 <SignInButton loginHint="ada@acme.com">Continue with SSO</SignInButton>
 <SignInButton connectionId="YOUR_CONNECTION_ID">Sign in with Acme</SignInButton>
 ```
-
-Only list parameters you are happy for any visitor to set.
 
 ## Remix
 
