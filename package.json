@@ -1,6 +1,6 @@
 {
   "name": "@ssojet/react-router",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "SSOJet login for React Router v7 framework mode (and Remix): auth routes, loader helpers and components. Built on @ssojet/server-js.",
   "keywords": [
     "react-router",
